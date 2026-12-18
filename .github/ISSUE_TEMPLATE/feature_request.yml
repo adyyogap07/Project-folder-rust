@@ -1,0 +1,23 @@
+name: Usulan Fitur
+description: Usulkan peningkatan atau fitur baru untuk SFO
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Masalah yang Ingin Diselesaikan
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Solusi yang Diusulkan
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Keselarasan Prinsip
+      options:
+        - label: Fitur ini tetap berjalan 100% lokal tanpa mengirim data pengguna ke jaringan.

@@ -1,0 +1,28 @@
+[package]
+name = "sfo-app"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+description = "Desktop GUI application (Tauri 2) for Smart File Organizer & Duplicate Finder"
+
+[lints]
+workspace = true
+
+[build-dependencies]
+tauri-build.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+crossbeam-channel.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sfo-core = { path = "../sfo-core" }
+tauri.workspace = true
+tauri-plugin-dialog.workspace = true
+tauri-plugin-updater.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

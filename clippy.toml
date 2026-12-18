@@ -1,0 +1,5 @@
+# Izinkan unwrap/expect hanya di kode test; jalur produksi tetap dilarang
+# oleh [workspace.lints.clippy] di Cargo.toml.
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true

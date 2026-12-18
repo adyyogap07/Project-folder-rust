@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Smart File Organizer &amp; Duplicate Finder</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <nav class="tabs" role="tablist" aria-label="Menu Utama">
+          <button class="tab-btn active" data-tab="organizer" role="tab" aria-selected="true" data-i18n="tab_organizer">Organizer</button>
+          <button class="tab-btn" data-tab="duplicates" role="tab" aria-selected="false" data-i18n="tab_duplicates">Duplicates</button>
+          <button class="tab-btn" data-tab="history" role="tab" aria-selected="false" data-i18n="tab_history">Riwayat</button>
+          <button class="tab-btn" data-tab="settings" role="tab" aria-selected="false" data-i18n="tab_settings">Pengaturan</button>
+        </nav>
+        <div class="topbar-actions">
+          <button id="btn-theme" class="icon-btn" title="Tema">🌙</button>
+          <button id="btn-lang" class="pill-btn">ID</button>
+        </div>
+      </header>
+
+      <!-- Banner Crash Recovery untuk operasi Pending (T5.20) -->
+      <section id="pending-banner" class="banner banner-warn hidden">
+        <div>
+          <strong data-i18n="pending_title">Operasi tertunda terdeteksi</strong>
+          <p id="pending-message"></p>
+        </div>
+        <button id="btn-view-pending" class="btn btn-secondary" data-i18n="pending_inspect">Periksa di Riwayat</button>
+      </section>
+
+      <!-- Panel Pemindaian Bersama (T5.5, T5.16, T5.17) -->
+      <section class="scan-panel card">
+        <div class="row wrap">
+          <label class="field grow">
+            <span data-i18n="label_folders">Folder Sumber</span>
+            <div class="folder-bar">
+              <div id="folder-chips" class="chips"></div>
+              <button id="btn-pick-folders" class="btn btn-secondary" data-i18n="btn_add_folder">Tambah…</button>
+              <button id="btn-clear-folders" class="btn btn-ghost" data-i18n="btn_clear">Bersihkan</button>
+            </div>
+          </label>
+          <div class="scan-cta">
+            <button id="btn-scan" class="btn btn-primary" data-i18n="btn_scan">▶ Scan</button>
+          </div>
+        </div>
+
+        <div class="row wrap">
+          <label class="field">
+            <span data-i18n="label_min_size">Lewati file &lt;</span>
+            <select id="select-min-size">
+              <option value="1048576" selected>1 MB</option>
+              <option value="1024">1 KB</option>
+              <option value="0">0 B</option>
+            </select>
+          </label>
+          <label class="field grow">
+            <span data-i18n="label_exclude">Exclude (pisahkan koma)</span>
+            <input id="input-exclude" type="text" value="node_modules, .git" />
+          </label>
+          <label class="field">
+            <span data-i18n="label_extensions">Filter Ekstensi</span>
+            <input id="input-extensions" type="text" placeholder="jpg, png, pdf" />
+          </label>
+          <label class="checkbox-inline">
+            <input id="chk-subfolders" type="checkbox" checked />
+            <span data-i18n="opt_subfolders">Sub-folder</span>
+          </label>
+          <label class="checkbox-inline">
+            <input id="chk-symlinks" type="checkbox" />
+            <span data-i18n="opt_symlinks">Ikuti symlink</span>
+          </label>
+        </div>
+
+        <!-- Progress bar & kontrol Pause/Resume/Cancel (T5.16, T5.17) -->
+        <div id="progress-area" class="progress-area hidden">
+          <div class="progress-meta">
+            <span id="progress-status"></span>
+            <span id="progress-rate"></span>
+          </div>
+          <div class="progress-controls">
+            <div class="progress-track">
+              <div id="progress-bar" class="progress-fill"></div>
+            </div>
+            <button id="btn-pause" class="btn btn-secondary">⏸</button>
+            <button id="btn-resume" class="btn btn-secondary hidden">▶</button>
+            <button id="btn-cancel" class="btn btn-danger">✕</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 1: Organizer (T5.7 - T5.10) -->
+      <main class="content">
+        <section id="tab-organizer" class="tab-panel active">
+          <div class="card rules-bar">
+            <div class="row wrap">
+              <label class="checkbox-inline">
+                <input id="chk-by-category" type="checkbox" checked />
+                <span data-i18n="rule_category">Jenis</span>
+              </label>
+              <label class="checkbox-inline">
+                <input id="chk-by-date" type="checkbox" checked />
+                <span data-i18n="rule_date">Tanggal</span>
+              </label>
+              <select id="select-date-source">
+                <option value="Modified" data-i18n="date_mtime">mtime</option>
+                <option value="Created" data-i18n="date_ctime">created</option>
+                <option value="Exif">EXIF</option>
+              </select>
+              <select id="select-date-format">
+                <option value="YearMonth">YYYY/MM</option>
+                <option value="YearMonthDay">YYYY/MM/DD</option>
+              </select>
+              <label class="field grow">
+                <span data-i18n="label_template">Template (opsional)</span>
+                <input id="input-template" type="text" placeholder="{category}/{year}/{month}/{name}" />
+              </label>
+              <label class="field grow">
+                <span data-i18n="label_target_folder">Folder Tujuan</span>
+                <div class="inline-picker">
+                  <input id="input-target-root" type="text" placeholder="Pilih folder tujuan..." />
+                  <button id="btn-pick-target" class="btn btn-secondary" data-i18n="btn_browse">Pilih…</button>
+                </div>
+              </label>
+              <button id="btn-preview" class="btn btn-secondary" data-i18n="btn_preview">Buat Preview</button>
+            </div>
+            <div class="row wrap muted-line">
+              <label class="checkbox-inline">
+                <input id="chk-regex-enable" type="checkbox" />
+                <span data-i18n="rule_regex">Regex</span>
+              </label>
+              <input id="input-regex-pattern" type="text" placeholder="Contoh: ^IMG_(\d{4}).*\.jpg$" />
+              <input id="input-regex-target" type="text" placeholder="Tujuan: Foto/$1/{name}" />
+            </div>
+            <div class="row wrap muted-line">
+              <select id="select-profile"></select>
+              <input id="input-profile-name" type="text" placeholder="Nama profile..." />
+              <button id="btn-load-profile" class="btn btn-ghost btn-sm" data-i18n="btn_load_profile">Muat</button>
+              <button id="btn-save-profile" class="btn btn-secondary btn-sm" data-i18n="btn_save_profile">Simpan Profile</button>
+              <button id="btn-rename-profile" class="btn btn-ghost btn-sm" data-i18n="btn_rename_profile">Ganti Nama</button>
+              <button id="btn-delete-profile" class="btn btn-ghost btn-sm" data-i18n="btn_delete_profile">Hapus</button>
+              <button id="btn-export-profile" class="btn btn-ghost btn-sm" data-i18n="btn_export_profile">Ekspor JSON</button>
+              <button id="btn-import-profile" class="btn btn-ghost btn-sm" data-i18n="btn_import_profile">Impor JSON</button>
+            </div>
+          </div>
+
+          <div class="card preview-card">
+            <div class="card-header">
+              <div class="row gap-sm">
+                <strong id="preview-heading" data-i18n="preview_empty">Belum ada preview</strong>
+                <button id="btn-select-all" class="btn btn-ghost btn-sm" data-i18n="btn_select_all">Pilih semua</button>
+                <button id="btn-deselect-all" class="btn btn-ghost btn-sm" data-i18n="btn_deselect_all">Kosongkan</button>
+              </div>
+              <div class="row gap-sm">
+                <button id="btn-export-org-csv" class="btn btn-ghost btn-sm">CSV</button>
+                <button id="btn-export-org-json" class="btn btn-ghost btn-sm">JSON</button>
+                <button id="btn-dry-run" class="btn btn-secondary" data-i18n="btn_dry_run">Dry-run</button>
+                <button id="btn-execute-organize" class="btn btn-primary" data-i18n="btn_execute">Jalankan</button>
+              </div>
+            </div>
+            <div id="preview-viewport" class="virtual-viewport">
+              <div id="preview-spacer" class="virtual-spacer">
+                <div id="preview-rows" class="virtual-rows"></div>
+              </div>
+            </div>
+          </div>
+
+          <div id="organizer-result" class="card result-card hidden"></div>
+        </section>
+
+        <!-- Tab 2: Duplicates (T5.11 - T5.14) -->
+        <section id="tab-duplicates" class="tab-panel">
+          <div class="card">
+            <div class="row wrap space-between">
+              <div class="row wrap gap-sm">
+                <select id="select-match-mode">
+                  <option value="ContentOnly" data-i18n="dedup_content_only">Konten saja</option>
+                  <option value="NameAndContent" data-i18n="dedup_name_content">Nama + Konten</option>
+                </select>
+                <input id="input-priority-folders" type="text" placeholder="Folder prioritas master (koma)..." />
+                <input id="input-avoid-patterns" type="text" placeholder="Pola nama dihindari (draft, old)..." />
+                <button id="btn-find-dups" class="btn btn-primary" data-i18n="btn_find_dups">Cari Duplikat</button>
+                <button id="btn-find-similar" class="btn btn-secondary" data-i18n="btn_find_similar">Gambar Mirip (pHash)</button>
+              </div>
+              <div class="row gap-sm">
+                <button id="btn-export-dup-csv" class="btn btn-ghost btn-sm">CSV</button>
+                <button id="btn-export-dup-json" class="btn btn-ghost btn-sm">JSON</button>
+                <button id="btn-auto-master" class="btn btn-secondary" data-i18n="btn_auto_master">Pilih master otomatis</button>
+                <button id="btn-hardlink-dups" class="btn btn-secondary" data-i18n="btn_hardlink_checked">Ganti dengan hardlink ⚠</button>
+                <button id="btn-trash-dups" class="btn btn-danger" data-i18n="btn_trash_checked">Trash yang dicentang</button>
+              </div>
+            </div>
+            <div id="dedup-summary" class="muted-line"></div>
+          </div>
+
+          <div id="dedup-groups" class="stack"></div>
+          <div id="dedup-result" class="card result-card hidden"></div>
+        </section>
+
+        <!-- Tab 3: Riwayat (T5.18 - T5.20) -->
+        <section id="tab-history" class="tab-panel">
+          <div class="card">
+            <div class="card-header">
+              <strong data-i18n="history_title">Riwayat Batch Eksekusi</strong>
+              <button id="btn-refresh-history" class="btn btn-secondary" data-i18n="btn_refresh">Muat Ulang</button>
+            </div>
+            <div id="history-pending-section" class="hidden"></div>
+            <div id="history-list" class="stack"></div>
+          </div>
+        </section>
+
+        <!-- Tab 4: Pengaturan (T5.22 - T5.25) -->
+        <section id="tab-settings" class="tab-panel">
+          <div class="card stack">
+            <h3 data-i18n="settings_title">Pengaturan</h3>
+            <div class="row wrap">
+              <label class="field">
+                <span data-i18n="settings_theme">Tema</span>
+                <select id="settings-theme">
+                  <option value="light" data-i18n="theme_light">Terang</option>
+                  <option value="dark" data-i18n="theme_dark">Gelap</option>
+                </select>
+              </label>
+              <label class="field">
+                <span data-i18n="settings_lang">Bahasa</span>
+                <select id="settings-lang">
+                  <option value="id">Bahasa Indonesia</option>
+                  <option value="en">English</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="stack">
+              <strong data-i18n="blacklist_title">Blacklist Folder Sistem (Read-only)</strong>
+              <ul id="blacklist-list" class="readonly-list"></ul>
+            </div>
+
+            <div class="row gap-sm">
+              <button id="btn-clear-history" class="btn btn-danger" data-i18n="btn_clear_history">Hapus semua riwayat &amp; log</button>
+              <button id="btn-check-updates" class="btn btn-secondary" data-i18n="btn_check_updates">Periksa pembaruan (opt-in)</button>
+              <span id="update-status" class="muted-line"></span>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Modal Peringatan Jaringan / USB (T5.6) -->
+    <div id="modal-warning" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal">
+        <h3 data-i18n="warn_storage_title">Peringatan Penyimpanan</h3>
+        <ul id="modal-warning-list" class="warning-list"></ul>
+        <div class="modal-actions">
+          <button id="btn-warn-cancel" class="btn btn-secondary" data-i18n="btn_cancel">Batal</button>
+          <button id="btn-warn-continue" class="btn btn-primary" data-i18n="btn_continue">Lanjutkan</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Konfirmasi Destruktif + Guard >500 File (T5.21) -->
+    <div id="modal-confirm" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal">
+        <h3 data-i18n="confirm_title">Konfirmasi Eksekusi</h3>
+        <p id="confirm-summary"></p>
+        <label id="confirm-ack-wrap" class="checkbox-inline hidden">
+          <input id="chk-confirm-ack" type="checkbox" />
+          <span data-i18n="confirm_ack_label">Saya mengerti (lebih dari 500 file akan diproses)</span>
+        </label>
+        <div class="modal-actions">
+          <button id="btn-confirm-cancel" class="btn btn-secondary" data-i18n="btn_cancel">Batal</button>
+          <button id="btn-confirm-proceed" class="btn btn-danger" data-i18n="btn_proceed">Konfirmasi &amp; Jalankan</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Detail Batch (T5.19) -->
+    <div id="modal-batch" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal modal-wide">
+        <div class="card-header">
+          <h3 id="modal-batch-title">Detail Batch</h3>
+          <button id="btn-batch-close" class="btn btn-ghost">✕</button>
+        </div>
+        <div id="modal-batch-body" class="batch-detail-list"></div>
+      </div>
+    </div>
+
+    <!-- Modal Peringatan Hardlink Terpisah (T5.15) -->
+    <div id="modal-hardlink" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal">
+        <h3 data-i18n="hardlink_warn_title">Peringatan Penggantian Hardlink</h3>
+        <p data-i18n="hardlink_warn_body">Mengganti duplikat dengan hardlink membuat beberapa path menunjuk ke data fisik yang sama. Mengedit salah satu file akan mengubah semuanya. Hanya berfungsi pada drive/volume yang sama setelah verifikasi hash BLAKE3 penuh.</p>
+        <label class="checkbox-inline">
+          <input id="chk-hardlink-ack" type="checkbox" />
+          <span data-i18n="hardlink_ack_label">Saya mengerti risiko hardlink dan ingin melanjutkan</span>
+        </label>
+        <div class="modal-actions">
+          <button id="btn-hardlink-cancel" class="btn btn-secondary" data-i18n="btn_cancel">Batal</button>
+          <button id="btn-hardlink-proceed" class="btn btn-danger" disabled data-i18n="btn_hardlink_proceed">Ganti dengan Hardlink</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,25 @@
+[package]
+name = "sfo-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+description = "CLI frontend for Smart File Organizer & Duplicate Finder"
+
+[[bin]]
+name = "sfo"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+clap.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sfo-core = { path = "../sfo-core" }
+tracing.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

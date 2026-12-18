@@ -1,0 +1,35 @@
+name: Laporan Bug
+description: Laporkan crash, perilaku tidak terduga, atau masalah lintas OS
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: os
+    attributes:
+      label: Sistem Operasi
+      options:
+        - Windows 10 / 11
+        - macOS 12+
+        - Ubuntu / Linux
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versi Aplikasi / Commit
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Langkah Reproduksi
+      description: Jelaskan langkah singkat untuk memicu masalah (jangan tempel data sensitif/pribadi).
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Hasil yang Diharapkan vs Aktual
+    validations:
+      required: true
